@@ -1,0 +1,42 @@
+[
+  {
+    "promptfile": "prompts/00-cover-water-app.md",
+    "image": "00-cover-water-app.png",
+    "ar": "3:4"
+  },
+  {
+    "promptfile": "prompts/01-page-worry.md",
+    "image": "01-page-worry.png",
+    "ar": "3:4"
+  },
+  {
+    "promptfile": "prompts/02-page-decision.md",
+    "image": "02-page-decision.png",
+    "ar": "3:4"
+  },
+  {
+    "promptfile": "prompts/03-page-struggle.md",
+    "image": "03-page-struggle.png",
+    "ar": "3:4"
+  },
+  {
+    "promptfile": "prompts/04-page-breakthrough.md",
+    "image": "04-page-breakthrough.png",
+    "ar": "3:4"
+  },
+  {
+    "promptfile": "prompts/05-page-gift.md",
+    "image": "05-page-gift.png",
+    "ar": "3:4"
+  },
+  {
+    "promptfile": "prompts/06-page-using.md",
+    "image": "06-page-using.png",
+    "ar": "3:4"
+  },
+  {
+    "promptfile": "prompts/07-page-ending.md",
+    "image": "07-page-ending.png",
+    "ar": "3:4"
+  }
+]

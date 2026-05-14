@@ -1,0 +1,21 @@
+{
+  "name": "小猫咪的水碗",
+  "short_name": "咪咪喝水",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FFA873",
+  "theme_color": "#FFA873",
+  "description": "可爱的喝水提醒小应用",
+  "icons": [
+    {
+      "src": "images/dog-0.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "images/dog-0.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

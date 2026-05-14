@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#FFA873">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="images/dog-0.png">
+  <title>小猫咪的水碗</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    :root{
+      --primary:#FFA873;--primary-dark:#FF8C42;--primary-light:#FFD4B0;
+      --bg-from:#FFF8F0;--bg-to:#FFE0B2;
+      --card:#FFFFFF;--text:#3E2723;--text-light:#8D6E63;
+      --text-muted:#BCAAA4;--success:#81C784;--danger:#E57373;
+      --shadow:0 2px 12px rgba(255,136,66,0.15);
+      --shadow-lg:0 8px 32px rgba(255,136,66,0.2);
+      --gradient:linear-gradient(135deg,#FFA873,#FF8C42);
+    }
+    body{
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB",sans-serif;
+      background:linear-gradient(135deg,var(--bg-from),var(--bg-to));
+      color:var(--text);min-height:100vh;
+      -webkit-tap-highlight-color:transparent;overflow-x:hidden;
+      transition:background 0.6s ease;
+    }
+
+    #app{max-width:420px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;position:relative}
+    .page{display:none;flex:1;padding:20px 20px 100px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+    .page.active{display:block;animation:fadeIn .3s ease}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+    /* 早安横幅 */
+    .morning-banner{
+      background:linear-gradient(135deg,#FFF8E1,#FFECB3);border-radius:16px;padding:14px 16px;
+      margin-bottom:12px;text-align:center;box-shadow:var(--shadow);
+      animation:slideDown .5s ease;position:relative;
+    }
+    .morning-banner .mb-text{font-size:14px;color:#E65100;font-weight:500}
+    .morning-banner .mb-sub{font-size:12px;color:#BF360C;margin-top:4px}
+    @keyframes slideDown{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+
+    /* 每日公告 */
+    .announcement{
+      background:var(--card);border-radius:14px;padding:12px 14px;
+      margin-bottom:12px;display:flex;align-items:center;gap:10px;
+      box-shadow:0 1px 6px rgba(0,0,0,0.06);position:relative;
+    }
+    .announcement .ann-icon{font-size:20px;flex-shrink:0}
+    .announcement .ann-text{flex:1;font-size:13px;color:var(--text);line-height:1.5}
+    .announcement .ann-dismiss{
+      flex-shrink:0;padding:4px 12px;border:none;border-radius:20px;
+      background:var(--gradient);color:#fff;font-size:11px;font-weight:600;
+      cursor:pointer;white-space:nowrap;
+    }
+    .announcement .ann-dismiss:active{transform:scale(0.95)}
+
+    /* 通知权限弹窗 */
+    .notify-modal-overlay{
+      position:fixed;top:0;left:0;width:100%;height:100%;
+      background:rgba(0,0,0,0.5);z-index:9998;
+      display:flex;align-items:center;justify-content:center;
+    }
+    .notify-modal{
+      background:var(--card);border-radius:24px;padding:28px 24px;
+      text-align:center;max-width:300px;box-shadow:var(--shadow-lg);
+      animation:bounceIn .4s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .notify-modal .nm-icon{font-size:48px;margin-bottom:12px}
+    .notify-modal .nm-title{font-size:17px;font-weight:700;color:var(--text);margin-bottom:8px}
+    .notify-modal .nm-desc{font-size:13px;color:var(--text-light);line-height:1.6;margin-bottom:20px}
+    .notify-modal .nm-btns{display:flex;gap:10px}
+    .notify-modal .nm-btns button{flex:1;padding:12px;border:none;border-radius:50px;font-size:14px;font-weight:600;cursor:pointer;transition:transform .15s}
+    .notify-modal .nm-btns button:active{transform:scale(0.95)}
+    .notify-modal .nm-allow{background:var(--gradient);color:#fff}
+    .notify-modal .nm-later{background:#F5F5F5;color:var(--text-light)}
+    @keyframes bounceIn{0%{opacity:0;transform:scale(0.5)}100%{opacity:1;transform:scale(1)}}
+
+    /* 深夜弹窗 */
+    .night-modal-overlay{
+      position:fixed;top:0;left:0;width:100%;height:100%;
+      background:rgba(0,0,0,0.6);z-index:9997;
+      display:flex;align-items:center;justify-content:center;
+    }
+    .night-modal{
+      background:var(--card);border-radius:24px;padding:28px 24px;
+      text-align:center;max-width:300px;box-shadow:var(--shadow-lg);
+    }
+    .night-modal .nm-icon{font-size:48px;margin-bottom:12px}
+    .night-modal p{font-size:14px;color:var(--text);line-height:1.6;margin-bottom:16px}
+    .night-modal button{
+      padding:10px 32px;border:none;border-radius:50px;
+      background:var(--gradient);color:#fff;font-size:14px;font-weight:600;cursor:pointer;
+    }
+
+    .header{text-align:center;padding:8px 0 4px}
+    .greeting{font-size:15px;color:var(--text-light);margin-bottom:2px;transition:0.3s}
+    .greeting-icon{font-size:18px;margin-right:4px}
+    .date-display{font-size:12px;color:var(--text-muted)}
+    .easter-egg-badge{display:inline-block;margin-top:6px;padding:3px 12px;border-radius:20px;background:var(--gradient);color:#fff;font-size:12px;font-weight:500;animation:pulse 2s infinite}
+    @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+
+    .dog-container{position:relative;width:160px;height:160px;margin:12px auto 8px}
+    .dog-img{width:100%;height:100%;object-fit:contain;transition:transform .3s ease;filter:drop-shadow(0 4px 12px rgba(0,0,0,0.1))}
+    .dog-img:active{transform:scale(0.95)}
+    .dog-status{position:absolute;bottom:-4px;left:50%;transform:translateX(-50%);padding:2px 12px;border-radius:12px;background:var(--card);font-size:11px;color:var(--text-light);white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.08)}
+
+    .paw-progress{display:flex;justify-content:center;gap:6px;padding:8px 16px;margin:8px auto;flex-wrap:wrap;max-width:320px}
+    .paw{font-size:22px;opacity:0.2;transition:all .4s cubic-bezier(0.34,1.56,0.64,1);filter:grayscale(1)}
+    .paw.filled{opacity:1;filter:grayscale(0);animation:pawPop .5s cubic-bezier(0.34,1.56,0.64,1)}
+    @keyframes pawPop{0%{transform:scale(0.3);opacity:0}50%{transform:scale(1.3)}100%{transform:scale(1);opacity:1}}
+    .paw-hint{text-align:center;font-size:11px;color:var(--text-muted);margin:2px 0 8px;padding:0 20px;line-height:1.5}
+
+    .count-display{text-align:center;margin:8px 0}
+    .count-num{font-size:42px;font-weight:800;color:var(--primary-dark);line-height:1}
+    .count-label{font-size:13px;color:var(--text-light);margin-top:2px}
+
+    .btn-drink{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:280px;margin:12px auto;padding:16px 24px;border:none;border-radius:50px;background:var(--gradient);color:#fff;font-size:18px;font-weight:700;cursor:pointer;transition:transform .15s,box-shadow .15s;box-shadow:var(--shadow-lg);position:relative;overflow:hidden}
+    .btn-drink:active{transform:scale(0.95)}
+    .btn-drink.done{background:linear-gradient(135deg,#81C784,#66BB6A)}
+    .btn-drink__icon{font-size:24px}
+    .btn-drink.disabled{opacity:0.5;pointer-events:none;background:#ccc}
+    /* 水波纹动画 */
+    .btn-drink .ripple{
+      position:absolute;border-radius:50%;
+      background:rgba(255,255,255,0.4);
+      transform:scale(0);animation:rippleAnim .6s ease-out;
+      pointer-events:none;
+    }
+    @keyframes rippleAnim{
+      to{transform:scale(4);opacity:0}
+    }
+
+    /* 日历 */
+    .calendar-card{background:var(--card);border-radius:16px;padding:12px;margin:12px 0;box-shadow:var(--shadow)}
+    .calendar-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .calendar-header button{background:none;border:none;font-size:20px;color:var(--primary-dark);cursor:pointer;padding:4px 12px}
+    .calendar-header .month-label{font-weight:600;color:var(--text)}
+    .weekdays{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:11px;color:var(--text-muted);margin-bottom:4px}
+    .days-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+    .day-cell{aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:50%;font-size:13px;cursor:pointer;transition:all 0.2s;position:relative}
+    .day-cell.today{font-weight:700;color:var(--primary-dark);background:rgba(255,136,66,0.1)}
+    .day-cell.editable{background:rgba(255,136,66,0.05)}
+    .day-cell.locked{color:#ccc;pointer-events:none}
+    .day-cell.selected{border:2px solid var(--primary);background:var(--primary-light);color:var(--text);font-weight:600}
+    .day-cell.has-record::after{content:'';position:absolute;bottom:2px;width:4px;height:4px;background:var(--primary);border-radius:50%}
+    .day-cell:not(.locked):active{background:var(--primary);color:#fff}
+
+    .reward-banner{margin:12px 0;padding:12px 16px;border-radius:16px;background:linear-gradient(135deg,#FFF8E1,#FFE0B2);border:1px solid #FFE0B2;text-align:center}
+    .reward-banner h4{font-size:14px;color:#E65100;margin-bottom:4px}
+    .reward-banner p{font-size:12px;color:#BF360C}
+    .reward-icon{font-size:24px;display:block;margin-bottom:4px}
+
+    .records{margin-top:16px}
+    .records h3{font-size:14px;color:var(--text-light);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+    .record-list{list-style:none}
+    .record-list li{display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:6px;background:var(--card);border-radius:12px;font-size:14px;box-shadow:0 1px 4px rgba(0,0,0,0.04)}
+    .record-list li .time{flex:1}
+    .record-list li .amount{color:var(--text-light);font-size:12px}
+    .record-list li .delete-btn{width:24px;height:24px;border:none;background:none;color:var(--text-muted);font-size:16px;cursor:pointer;border-radius:50%;transition:all .2s}
+    .record-list li .delete-btn:active{background:#FFEBEE;color:var(--danger)}
+
+    .chart-container{margin:16px 0;padding:16px;background:var(--card);border-radius:16px;box-shadow:var(--shadow)}
+    .chart{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;height:160px;padding:0 4px}
+    .chart-bar{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+    .chart-bar__fill{width:100%;max-width:32px;border-radius:8px 8px 2px 2px;background:var(--gradient);transition:height .4s ease;min-height:4px}
+    .chart-bar__fill.reached{background:linear-gradient(135deg,#81C784,#66BB6A)}
+    .chart-bar__label{font-size:10px;color:var(--text-muted)}
+    .chart-bar__value{font-size:11px;font-weight:600;color:var(--text)}
+    .chart-bar.today .chart-bar__label{color:var(--primary-dark);font-weight:600}
+
+    .stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:16px}
+    .stat-card{background:var(--card);border-radius:16px;padding:16px;text-align:center;box-shadow:var(--shadow)}
+    .stat-card.highlight{background:var(--gradient);color:#fff}
+    .stat-card.highlight .stat-label{color:rgba(255,255,255,0.8)}
+    .stat-value{font-size:28px;font-weight:800;color:var(--primary-dark);line-height:1}
+    .stat-card.highlight .stat-value{color:#fff}
+    .stat-label{font-size:12px;color:var(--text-light);margin-top:4px}
+
+    .monthly-rewards{margin-top:16px}
+    .monthly-rewards h3{font-size:15px;color:var(--text);margin-bottom:12px}
+    .reward-list{display:flex;flex-direction:column;gap:8px}
+    .reward-item{display:flex;align-items:center;gap:12px;padding:12px 16px;background:var(--card);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,0.04)}
+    .reward-item.locked{opacity:0.5}
+    .reward-item .reward-icon{font-size:28px;width:36px;text-align:center}
+    .reward-item .reward-info{flex:1}
+    .reward-item .reward-name{font-size:13px;font-weight:600}
+    .reward-item .reward-desc{font-size:11px;color:var(--text-light);margin-top:2px}
+    .reward-item .reward-status{font-size:11px;padding:2px 8px;border-radius:10px}
+    .reward-item .reward-status.earned{background:#E8F5E9;color:#2E7D32}
+    .reward-item .reward-status.locked{background:#FFF3E0;color:#E65100}
+
+    .setting-group{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px;box-shadow:var(--shadow)}
+    .setting-group label{display:block;font-size:13px;color:var(--text-light);margin-bottom:10px;font-weight:500}
+    .setting-control{display:flex;align-items:center;justify-content:center;gap:20px}
+    .setting-control span{font-size:28px;font-weight:800;min-width:48px;text-align:center;color:var(--primary-dark)}
+    .btn-adjust{width:40px;height:40px;border:2px solid var(--primary);border-radius:50%;background:transparent;color:var(--primary);font-size:20px;font-weight:700;cursor:pointer;transition:all .2s}
+    .btn-adjust:active{background:var(--primary);color:#fff}
+
+    /* 间隔选择器 */
+    .interval-options{display:flex;gap:8px;margin-top:4px}
+    .interval-opt{
+      flex:1;padding:10px;border:2px solid #E0E0E0;border-radius:12px;
+      background:transparent;text-align:center;font-size:14px;font-weight:600;
+      color:var(--text-light);cursor:pointer;transition:all .2s;
+    }
+    .interval-opt.active{border-color:var(--primary);color:var(--primary-dark);background:rgba(255,136,66,0.08)}
+
+    /* 主题浮动面板 */
+    .theme-fab{
+      position:fixed;bottom:90px;right:16px;width:48px;height:48px;
+      border-radius:24px;border:none;background:var(--gradient);
+      color:#fff;font-size:22px;cursor:pointer;
+      box-shadow:var(--shadow-lg);z-index:50;
+      transition:transform .2s;
+    }
+    .theme-fab:active{transform:scale(0.9)}
+    .theme-panel{
+      position:fixed;bottom:150px;right:16px;width:200px;
+      background:var(--card);border-radius:20px;padding:16px;
+      box-shadow:0 8px 40px rgba(0,0,0,0.2);z-index:51;
+      animation:bounceIn .3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    .theme-panel-title{font-size:13px;font-weight:600;color:var(--text);margin-bottom:10px;text-align:center}
+    .theme-panel-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+    .theme-panel-btn{
+      aspect-ratio:1;border:none;border-radius:10px;cursor:pointer;
+      transition:transform .2s;position:relative;width:100%;
+    }
+    .theme-panel-btn:active{transform:scale(0.85)}
+    .theme-panel-btn.active::after{
+      content:'✓';position:absolute;inset:0;display:flex;
+      align-items:center;justify-content:center;color:#fff;
+      font-weight:700;font-size:14px;background:rgba(0,0,0,0.2);border-radius:10px;
+    }
+    .theme-panel-name{font-size:9px;color:var(--text-muted);text-align:center;margin-top:2px}
+
+    .btn-primary{width:100%;padding:14px;border:none;border-radius:12px;background:var(--gradient);color:#fff;font-size:15px;font-weight:600;cursor:pointer;transition:transform .15s}
+    .btn-primary:active{transform:scale(0.98)}
+    .btn-outline{width:100%;padding:14px;border:2px solid var(--primary);border-radius:12px;background:transparent;color:var(--primary);font-size:15px;font-weight:600;cursor:pointer}
+    .btn-outline:active{background:var(--primary);color:#fff}
+    .btn-danger{width:100%;padding:14px;border:2px solid var(--danger);border-radius:12px;background:transparent;color:var(--danger);font-size:15px;font-weight:600;cursor:pointer}
+    .btn-danger:active{background:var(--danger);color:#fff}
+
+    .toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-100px);padding:12px 24px;border-radius:12px;background:var(--text);color:#fff;font-size:14px;z-index:1000;transition:transform .3s ease;box-shadow:0 4px 16px rgba(0,0,0,0.2)}
+    .toast.show{transform:translateX(-50%) translateY(0)}
+    .toast.success{background:#43A047}
+    .toast.error{background:#E53935}
+
+    .celebration{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:100}
+    .celebration span{position:absolute;font-size:24px;animation:confetti 1.8s ease-out forwards}
+    @keyframes confetti{0%{opacity:1;transform:translateY(0) rotate(0) scale(1)}100%{opacity:0;transform:translateY(100vh) rotate(720deg) scale(0.5)}}
+
+    .tab-bar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:420px;display:flex;background:var(--card);border-top:1px solid rgba(0,0,0,0.06);padding:6px 0;padding-bottom:max(6px,env(safe-area-inset-bottom));box-shadow:0 -2px 12px rgba(0,0,0,0.04)}
+    .tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border:none;background:transparent;color:var(--text-muted);font-size:10px;cursor:pointer;transition:color .2s}
+    .tab.active{color:var(--primary-dark)}
+    .tab__icon{font-size:20px}
+
+    @media(max-width:360px){.paw{font-size:18px}.paw-progress{gap:4px}.count-num{font-size:36px}}
+
+    /* ===== 设置页面重设计 ===== */
+    .settings-header{text-align:center;padding:8px 0 20px}
+    .settings-header .sh-icon{font-size:32px;display:block;margin-bottom:8px}
+    .settings-header h2{font-size:20px;font-weight:700;color:var(--text);margin:0}
+    .settings-header .sh-sub{font-size:12px;color:var(--text-muted);margin-top:4px}
+
+    .settings-section{margin-bottom:20px}
+    .section-title{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text-light);margin-bottom:10px;padding:0 4px;letter-spacing:0.3px}
+    .section-title .st-icon{font-size:16px}
+
+    .settings-card{background:var(--card);border-radius:16px;overflow:hidden;box-shadow:var(--shadow);transition:transform .2s ease,box-shadow .2s ease}
+    .settings-card:hover{transform:translateY(-1px);box-shadow:var(--shadow-lg)}
+
+    .setting-item{display:flex;align-items:center;gap:14px;padding:14px 16px;transition:background .2s}
+    .setting-item:not(:last-child){border-bottom:1px solid rgba(0,0,0,0.04)}
+    .setting-item:active{background:rgba(0,0,0,0.02)}
+    .setting-item .si-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+    .setting-item .si-body{flex:1;min-width:0}
+    .setting-item .si-label{font-size:14px;font-weight:500;color:var(--text)}
+    .setting-item .si-desc{font-size:11px;color:var(--text-muted);margin-top:2px}
+    .setting-item .si-action{flex-shrink:0}
+
+    .goal-control{display:flex;align-items:center;gap:12px}
+    .goal-btn{width:32px;height:32px;border:2px solid var(--primary);border-radius:50%;background:transparent;color:var(--primary);font-size:16px;font-weight:700;cursor:pointer;transition:all .2s cubic-bezier(0.34,1.56,0.64,1);display:flex;align-items:center;justify-content:center}
+    .goal-btn:hover{background:var(--primary);color:#fff;transform:scale(1.1)}
+    .goal-btn:active{transform:scale(0.9)}
+    .goal-value{font-size:24px;font-weight:800;color:var(--primary-dark);min-width:32px;text-align:center;transition:transform .15s}
+    .goal-value.pop{animation:goalPop .3s cubic-bezier(0.34,1.56,0.64,1)}
+    @keyframes goalPop{0%{transform:scale(1)}50%{transform:scale(1.3)}100%{transform:scale(1)}}
+
+    .interval-grid{display:flex;gap:8px;width:100%}
+    .interval-chip{flex:1;padding:10px 8px;border:2px solid rgba(0,0,0,0.06);border-radius:12px;background:transparent;text-align:center;font-size:13px;font-weight:600;color:var(--text-light);cursor:pointer;transition:all .25s cubic-bezier(0.34,1.56,0.64,1)}
+    .interval-chip:hover{border-color:var(--primary-light);color:var(--primary-dark)}
+    .interval-chip.active{border-color:var(--primary);color:var(--primary-dark);background:rgba(255,136,66,0.06);transform:scale(1.02)}
+    .interval-chip:active{transform:scale(0.95)}
+
+    .btn-setting{padding:10px 20px;border:none;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;min-width:80px}
+    .btn-setting:active{transform:scale(0.95)}
+    .btn-setting.primary{background:var(--gradient);color:#fff;box-shadow:0 2px 8px var(--primary)33}
+    .btn-setting.primary:hover{box-shadow:0 4px 16px var(--primary)44;transform:translateY(-1px)}
+    .btn-setting.success{background:linear-gradient(135deg,#81C784,#66BB6A);color:#fff}
+    .btn-setting.danger{background:transparent;border:1.5px solid var(--danger);color:var(--danger)}
+    .btn-setting.danger:hover{background:var(--danger);color:#fff}
+    .btn-setting.outline{background:transparent;border:1.5px solid var(--primary);color:var(--primary)}
+    .btn-setting.outline:hover{background:var(--primary);color:#fff}
+
+    .theme-preview-card{background:var(--card);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+    .theme-current{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+    .theme-swatch-lg{width:48px;height:48px;border-radius:14px;flex-shrink:0;box-shadow:0 4px 12px rgba(0,0,0,0.1);transition:transform .3s cubic-bezier(0.34,1.56,0.64,1)}
+    .theme-swatch-lg:hover{transform:scale(1.1) rotate(5deg)}
+    .theme-current-info .tc-name{font-size:15px;font-weight:600;color:var(--text)}
+    .theme-current-info .tc-hint{font-size:11px;color:var(--text-muted);margin-top:2px}
+    .theme-mini-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+    .theme-mini{aspect-ratio:1;border:none;border-radius:10px;cursor:pointer;transition:all .25s cubic-bezier(0.34,1.56,0.64,1);position:relative}
+    .theme-mini:hover{transform:scale(1.15);box-shadow:0 4px 12px rgba(0,0,0,0.15)}
+    .theme-mini:active{transform:scale(0.9)}
+    .theme-mini.active{box-shadow:0 0 0 2.5px var(--card),0 0 0 4.5px var(--primary)}
+    .theme-mini.active::after{content:'✓';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:12px;text-shadow:0 1px 2px rgba(0,0,0,0.3)}
+
+    .settings-footer{text-align:center;padding:16px 0 8px}
+    .settings-footer .sf-text{font-size:11px;color:var(--text-muted);line-height:1.6}
+    .settings-footer .sf-heart{color:var(--danger);display:inline-block;animation:heartbeat 1.2s ease-in-out infinite}
+    @keyframes heartbeat{0%,100%{transform:scale(1)}50%{transform:scale(1.2)}}
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div id="page-home" class="page active">
+      <!-- 早安横幅 6:00-10:00 -->
+      <div class="morning-banner" id="morning-banner" style="display:none">
+        <div class="mb-text" id="morning-banner-text">🌅 早安~今天也要多喝水水哦~小猫咪！</div>
+        <div class="mb-sub">新的一天从一杯水开始~</div>
+      </div>
+      <!-- 每日公告 -->
+      <div class="announcement" id="announcement" style="display:none">
+        <span class="ann-icon" id="ann-icon">📢</span>
+        <span class="ann-text" id="ann-text"></span>
+        <button class="ann-dismiss" id="ann-dismiss">知道噜~小狗ฅ՞•ﻌ•՞ฅ</button>
+      </div>
+
+      <div class="header">
+        <div class="greeting" id="greeting"><span class="greeting-icon">☀️</span>要多喝水水哦~小猫咪</div>
+        <div class="date-display" id="date-display"></div>
+        <div class="easter-egg-badge" id="easter-egg" style="display:none"></div>
+      </div>
+      <div class="dog-container">
+        <img class="dog-img" id="dog-img" src="images/dog-0.png" alt="小狗" draggable="false">
+        <div class="dog-status" id="dog-status">等待喝水...</div>
+      </div>
+      <div class="paw-progress" id="paw-progress"></div>
+      <div class="paw-hint">💡 小提醒：2个小爪印（2杯）= 现实生活中1杯水哦～一瓶矿泉水大概等于半杯～</div>
+      <div class="count-display">
+        <div class="count-num"><span id="count">0</span>/<span id="goal-display">8</span></div>
+        <div class="count-label">今日喝水（杯）</div>
+      </div>
+      <div class="calendar-card" id="calendar-card">
+        <div class="calendar-header">
+          <button id="cal-prev">◀</button>
+          <span class="month-label" id="cal-month-label"></span>
+          <button id="cal-next">▶</button>
+        </div>
+        <div class="weekdays">
+          <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+        </div>
+        <div class="days-grid" id="days-grid"></div>
+      </div>
+      <button class="btn-drink" id="btn-drink">
+        <span class="btn-drink__icon">💧</span>
+        <span class="btn-drink__label">喝一杯水</span>
+      </button>
+      <div id="reward-banner" class="reward-banner" style="display:none">
+        <span class="reward-icon" id="reward-banner-icon">🏆</span>
+        <h4 id="reward-banner-title"></h4>
+        <p id="reward-banner-desc"></p>
+      </div>
+      <div class="records">
+        <h3>📝 今日记录</h3>
+        <ul class="record-list" id="record-list"></ul>
+      </div>
+    </div>
+
+    <div id="page-stats" class="page">
+      <h2 style="font-size:18px;margin-bottom:16px">📊 喝水统计</h2>
+      <div class="chart-container"><div class="chart" id="chart"></div></div>
+      <div class="stats-grid">
+        <div class="stat-card highlight"><div class="stat-value" id="stat-total">0</div><div class="stat-label">7天总杯数</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-days">0</div><div class="stat-label">达标天数</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-streak">0</div><div class="stat-label">连续达标</div></div>
+        <div class="stat-card"><div class="stat-value" id="stat-avg">0</div><div class="stat-label">日均杯数</div></div>
+      </div>
+      <div class="monthly-rewards" id="monthly-rewards"><h3>🎁 月度奖励</h3><div class="reward-list" id="reward-list"></div></div>
+    </div>
+
+    <div id="page-settings" class="page">
+      <div class="settings-header">
+        <span class="sh-icon">⚙️</span>
+        <h2>设置</h2>
+        <div class="sh-sub">自定义你的喝水计划</div>
+      </div>
+
+      <div class="settings-section">
+        <div class="section-title"><span class="st-icon">🎯</span>每日目标</div>
+        <div class="settings-card">
+          <div class="setting-item">
+            <div class="si-icon" style="background:rgba(255,136,66,0.1)">🥤</div>
+            <div class="si-body">
+              <div class="si-label">目标杯数</div>
+              <div class="si-desc">建议每天8杯（约2000ml）</div>
+            </div>
+            <div class="si-action goal-control">
+              <button class="goal-btn" data-field="goal" data-delta="-1">−</button>
+              <span class="goal-value" id="setting-goal">8</span>
+              <button class="goal-btn" data-field="goal" data-delta="1">+</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="section-title"><span class="st-icon">🔔</span>提醒设置</div>
+        <div class="settings-card">
+          <div class="setting-item">
+            <div class="si-icon" style="background:rgba(108,79,189,0.1)">⏰</div>
+            <div class="si-body">
+              <div class="si-label">提醒间隔</div>
+              <div class="interval-grid" id="interval-options">
+                <button class="interval-chip" data-hours="1">1小时</button>
+                <button class="interval-chip active" data-hours="2">2小时</button>
+                <button class="interval-chip" data-hours="3">3小时</button>
+              </div>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="si-icon" style="background:rgba(129,199,132,0.1)">🔔</div>
+            <div class="si-body">
+              <div class="si-label">通知状态</div>
+              <div class="si-desc" id="notify-desc">开启后定时提醒你喝水</div>
+            </div>
+            <div class="si-action">
+              <button class="btn-setting primary" id="btn-notify">开启</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="section-title"><span class="st-icon">🎨</span>当前主题</div>
+        <div class="theme-preview-card">
+          <div class="theme-current">
+            <div class="theme-swatch-lg" id="theme-swatch-lg"></div>
+            <div class="theme-current-info">
+              <div class="tc-name" id="theme-current-name">芒果橘</div>
+              <div class="tc-hint">点击下方快速切换主题</div>
+            </div>
+          </div>
+          <div class="theme-mini-grid" id="theme-mini-grid"></div>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <div class="section-title"><span class="st-icon">💾</span>数据管理</div>
+        <div class="settings-card">
+          <div class="setting-item">
+            <div class="si-icon" style="background:rgba(86,216,245,0.1)">📤</div>
+            <div class="si-body">
+              <div class="si-label">导出备份</div>
+              <div class="si-desc">下载数据文件保存到本地</div>
+            </div>
+            <div class="si-action">
+              <button class="btn-setting outline" id="btn-export">导出</button>
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="si-icon" style="background:rgba(86,216,245,0.1)">📥</div>
+            <div class="si-body">
+              <div class="si-label">导入备份</div>
+              <div class="si-desc">从文件恢复数据</div>
+            </div>
+            <div class="si-action">
+              <button class="btn-setting outline" id="btn-import">导入</button>
+              <input type="file" id="file-import" accept=".json" style="display:none">
+            </div>
+          </div>
+          <div class="setting-item">
+            <div class="si-icon" style="background:rgba(229,115,115,0.1)">🗑️</div>
+            <div class="si-body">
+              <div class="si-label">清除所有数据</div>
+              <div class="si-desc">删除全部喝水记录，不可恢复</div>
+            </div>
+            <div class="si-action">
+              <button class="btn-setting danger" id="btn-clear">清除</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-footer">
+        <div class="sf-text">用 <span class="sf-heart">❤️</span> 为雯雯制作</div>
+        <div class="sf-text">小猫咪的水碗 v1.0</div>
+      </div>
+    </div>
+
+    <nav class="tab-bar">
+      <button class="tab active" data-page="home"><span class="tab__icon">🏠</span><span>首页</span></button>
+      <button class="tab" data-page="stats"><span class="tab__icon">📊</span><span>统计</span></button>
+      <button class="tab" data-page="settings"><span class="tab__icon">⚙️</span><span>设置</span></button>
+    </nav>
+  </div>
+
+  <!-- 主题浮动按钮和面板 -->
+  <button class="theme-fab" id="theme-fab">🎨</button>
+  <div class="theme-panel" id="theme-panel" style="display:none">
+    <div class="theme-panel-title">🎨 选择主题</div>
+    <div class="theme-panel-grid" id="theme-panel-grid"></div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+  (()=>{
+    'use strict';
+    const RECORDS_KEY = 'catwater_records';
+    const SETTINGS_KEY = 'catwater_settings';
+    const THEME_KEY = 'catwater_theme';
+    const ANN_DISMISS_KEY = 'catwater_ann_date';
+    const NIGHT_MODAL_KEY = 'catwater_night_modal_date';
+
+    const NICKNAMES = ['咪咪','雯雯','小猫咪','老婆'];
+    const NOTIFY_MESSAGES = [
+      '报告！{name}的水杯已经干了好久了！快喝🥭',
+      '{name}～你的小狗狗在盯着你喝水呢～(ᐡ ᐧ ﻌ ᐧ ᐡ)',
+      '小猫咪！再不喝水狗狗要生气了！૮ ・ᴥ ・ ა',
+      '{name}～喝一口水，离葛格给你的礼物更近一步哦～U^▿^U',
+      '{name}！今天的水喝完就能看到小狗给你的惊喜啦！∪＾ェ＾∪',
+      '检测到小猫咪体内水分不足！请立即补水！૮ ⚆ﻌ⚆ა',
+      '{name}～你的皮肤说它想要喝水了💦૮ ´• ﻌ • ა',
+      '{name}！喝了这杯，小狗会为你鼓掌👏V●ᴥ●V'
+    ];
+
+    // 23个主题渐变
+    const THEMES = [
+      { name:'芒果橘', from:'#FFA873', to:'#FF8C42', primary:'#FF8C42', light:'#FFD4B0', dark:'#E65100' },
+      { name:'紫罗兰', from:'#FCE451', to:'#6C4FBD', primary:'#6C4FBD', light:'#D1C4E9', dark:'#4A148C' },
+      { name:'天空粉', from:'#56D8F5', to:'#E7ADF8', primary:'#56D8F5', light:'#B3E5FC', dark:'#0277BD' },
+      { name:'雾蓝奶白', from:'#F7F6F2', to:'#D3CEFF', primary:'#9E9BC7', light:'#E8E6F0', dark:'#5C5899' },
+      { name:'玫瑰薄荷', from:'#D796A2', to:'#E0FF83', primary:'#D796A2', light:'#F0D0D6', dark:'#8E4A56' },
+      { name:'热烈红', from:'#D23538', to:'#BB000E', primary:'#D23538', light:'#FFCDD2', dark:'#7F0000' },
+      { name:'深夜粉', from:'#0A1326', to:'#F8C6B5', primary:'#F8C6B5', light:'#FDE8E0', dark:'#0A1326' },
+      { name:'柠檬黑金', from:'#FEDC5E', to:'#111905', primary:'#FEDC5E', light:'#FFF9C4', dark:'#111905' },
+      { name:'灰黑极简', from:'#999999', to:'#000000', primary:'#666666', light:'#E0E0E0', dark:'#000000' },
+      { name:'深海暖棕', from:'#0B3868', to:'#B89076', primary:'#B89076', light:'#D7C4B0', dark:'#0B3868' },
+      { name:'珊瑚孔雀', from:'#E45A40', to:'#01847E', primary:'#01847E', light:'#B2DFDB', dark:'#004D40' },
+      { name:'极光绿', from:'#43E97B', to:'#38F9D7', primary:'#43E97B', light:'#C8F7DC', dark:'#1B7A43' },
+      { name:'深海蓝', from:'#667eea', to:'#764ba2', primary:'#667eea', light:'#D1D5FF', dark:'#3949AB' },
+      { name:'日落紫', from:'#fa709a', to:'#fee140', primary:'#fa709a', light:'#FFD1E0', dark:'#C2185B' },
+      { name:'樱花粉', from:'#FFB6C1', to:'#FF69B4', primary:'#FF69B4', light:'#FFE0EB', dark:'#C2185B' },
+      { name:'薄荷巧克力', from:'#A8E6CF', to:'#5B8C5A', primary:'#5B8C5A', light:'#D4F0E3', dark:'#2E5E2E' },
+      { name:'薰衣草梦', from:'#E8D5F5', to:'#9B59B6', primary:'#9B59B6', light:'#F0E6F6', dark:'#6A1B7A' },
+      { name:'珊瑚礁', from:'#FF9A8B', to:'#FF6A88', primary:'#FF6A88', light:'#FFD4CC', dark:'#C2185B' },
+      { name:'蜜桃奶油', from:'#FFDAB9', to:'#FF8C69', primary:'#FF8C69', light:'#FFF0E5', dark:'#BF5B3E' },
+      { name:'北极蓝', from:'#E0EAFC', to:'#3F5EFB', primary:'#3F5EFB', light:'#D6E0FF', dark:'#1A237E' },
+      { name:'玫瑰金', from:'#F4C4C4', to:'#B76E79', primary:'#B76E79', light:'#F8E0E0', dark:'#7B3F47' },
+      { name:'热带雨林', from:'#00B09B', to:'#96C93D', primary:'#00B09B', light:'#C8F0E8', dark:'#00695C' },
+      { name:'星云粉', from:'#a18cd1', to:'#fbc2eb', primary:'#a18cd1', light:'#E8D8F8', dark:'#6A1B7A' },
+      { name:'琥珀金', from:'#F7971E', to:'#FFD200', primary:'#F7971E', light:'#FFF3D0', dark:'#E65100' }
+    ];
+    const DARK_THEME_INDICES = [6, 8, 9];
+
+    const ANNOUNCEMENTS = [
+      { icon:'📢', text:'今天也要元气满满地喝水哦！小猫咪加油~' },
+      { icon:'🐾', text:'小狗提醒你：每2个小时记得喝一杯水水~' },
+      { icon:'💧', text:'多喝水可以让皮肤变好哦，小猫咪会更漂亮！' },
+      { icon:'🌟', text:'坚持喝水的小猫咪最棒了！继续加油~' },
+      { icon:'🎀', text:'喝水小tips：小口慢喝比大口灌更好吸收哦~' },
+      { icon:'💖', text:'葛格每天都在监督你喝水呢，不许偷懒！' },
+      { icon:'🌈', text:'今天也要做一个水灵灵的小猫咪~' },
+      { icon:'☀️', text:'早起一杯水，排毒又养颜，小猫咪快喝~' },
+      { icon:'🍀', text:'多喝水多运动，小猫咪才能健健康康~' },
+      { icon:'✨', text:'喝水打卡第N天！小猫咪越来越棒了~' },
+      { icon:'🥤', text:'记得喝水！不喝水小狗会伤心的 (⸝⸝⸝• ω •⸝⸝⸝)' },
+      { icon:'🌺', text:'小猫咪喝水了吗？小狗在看着你哦~' }
+    ];
+
+    // 狗图片按杯数映射
+    const DOG_IMG_MAP = [
+      { max:0, img:'images/dog-0.png', status:'等待喝水...' },
+      { max:1, img:'images/dog-1.png', status:'喝了一杯，继续加油~' },
+      { max:3, img:'images/dog-2.png', status:'不错不错~多喝点~' },
+      { max:4, img:'images/dog-3.png', status:'快达标啦！加油！' },
+      { max:6, img:'images/dog-4.png', status:'好棒！快完成了~' },
+      { max:8, img:'images/dog-5.png', status:'太厉害了！达标啦！' }
+    ];
+
+    const SPECIAL_DATES = {
+      '02-13': { emoji:'💕', text:'', rawText:'今天是和雯雯在一起的第 X 年纪念日！从那天（2023年2月13日）起，我就发誓要照顾好这只小猫咪！永远爱你！', video:'' },
+      '05-20': { emoji:'💌', text:'520快乐，我亲爱的小宝宝！尽管今天见不了面，但我还是爱你的哦～你永远是我最珍贵的小猫咪！૮ ・ﻌ・ა💕', video:'' },
+      '11-13': { emoji:'🎂', text:'祝全世界最可爱的雯雯生日快乐！今天要喝甜甜的水，做最幸福的小猫咪！', video:'' }
+    };
+
+    let settings = { goal:8, interval:120 };
+    let records = {};
+    let currentTheme = 0;
+    let notifyTimer = null;
+    let selectedDateKey = '';
+    let calYear, calMonth;
+
+    function $(id){ return document.getElementById(id); }
+
+    const $count = $('count'), $goalDisplay = $('goal-display'), $pawProgress = $('paw-progress'),
+          $recordList = $('record-list'), $btnDrink = $('btn-drink'), $greeting = $('greeting'),
+          $dateDisplay = $('date-display'), $easterEgg = $('easter-egg'), $dogImg = $('dog-img'),
+          $dogStatus = $('dog-status'), $settingGoal = $('setting-goal'),
+          $btnNotify = $('btn-notify'), $btnClear = $('btn-clear'), $btnExport = $('btn-export'),
+          $btnImport = $('btn-import'), $fileImport = $('file-import'), $chart = $('chart'),
+          $statTotal = $('stat-total'), $statDays = $('stat-days'), $statStreak = $('stat-streak'),
+          $statAvg = $('stat-avg'), $rewardList = $('reward-list'), $rewardBanner = $('reward-banner'),
+          $toast = $('toast'),
+          $daysGrid = $('days-grid'), $calMonthLabel = $('cal-month-label'),
+          $calPrev = $('cal-prev'), $calNext = $('cal-next'),
+          $morningBanner = $('morning-banner'), $announcement = $('announcement'),
+          $themeFab = $('theme-fab'), $themePanel = $('theme-panel'),
+          $themePanelGrid = $('theme-panel-grid');
+
+    // ========== 本地日期工具（修复时区bug） ==========
+    function localDateKey(d){
+      if(!d) d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    }
+    function todayKey(){ return localDateKey(); }
+
+    function loadRecords(){ try{ return JSON.parse(localStorage.getItem(RECORDS_KEY))||{} }catch{ return{} } }
+    function saveRecords(){ localStorage.setItem(RECORDS_KEY, JSON.stringify(records)) }
+    function loadSettings(){
+      try{
+        const s = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+        return { goal: s?.goal||8, interval: s?.interval||120 };
+      }catch{ return { goal:8, interval:120 } }
+    }
+    function saveSettings(){ localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)) }
+
+    function getRecordsByKey(key){ return records[key] || [] }
+    function getTodayRecords(){ return getRecordsByKey(todayKey()) }
+    function randomNick(){ return NICKNAMES[Math.floor(Math.random()*NICKNAMES.length)] }
+    function randomNotifyMsg(){
+      const name = randomNick();
+      const msg = NOTIFY_MESSAGES[Math.floor(Math.random()*NOTIFY_MESSAGES.length)];
+      return msg.replace(/\{name\}/g, name);
+    }
+
+    // 获取狗图片（按杯数映射）
+    function getDogImg(count){
+      for(let i=DOG_IMG_MAP.length-1; i>=0; i--){
+        if(count >= DOG_IMG_MAP[i].max) return DOG_IMG_MAP[i];
+      }
+      return DOG_IMG_MAP[0];
+    }
+
+    // 判断某个日期key是否在7天内
+    function isWithin7Days(key) {
+      const now = new Date();
+      const target = new Date(key + 'T00:00:00');
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diff = Math.floor((today - target) / (1000 * 60 * 60 * 24));
+      return diff >= 0 && diff <= 6;
+    }
+
+    // ========== 主题系统 ==========
+    function applyTheme(idx){
+      const t = THEMES[idx];
+      if(!t) return;
+      currentTheme = idx;
+      localStorage.setItem(THEME_KEY, idx);
+      document.documentElement.style.setProperty('--primary', t.primary);
+      document.documentElement.style.setProperty('--primary-light', t.light);
+      document.documentElement.style.setProperty('--primary-dark', t.to);
+      document.documentElement.style.setProperty('--bg-from', t.from);
+      document.documentElement.style.setProperty('--bg-to', t.to);
+      document.documentElement.style.setProperty('--gradient', `linear-gradient(135deg,${t.from},${t.to})`);
+      // 阴影根据主题颜色调整
+      const shadowColor = t.to;
+      document.documentElement.style.setProperty('--shadow', `0 2px 12px ${shadowColor}25`);
+      document.documentElement.style.setProperty('--shadow-lg', `0 8px 32px ${shadowColor}33`);
+      // 深色主题调整文字
+      const isDark = DARK_THEME_INDICES.includes(idx);
+      if(isDark){
+        document.documentElement.style.setProperty('--card', 'rgba(255,255,255,0.92)');
+        document.documentElement.style.setProperty('--text', '#3E2723');
+      }else{
+        document.documentElement.style.setProperty('--card', '#FFFFFF');
+        document.documentElement.style.setProperty('--text', '#3E2723');
+      }
+      // 更新面板按钮active
+      $themePanelGrid.querySelectorAll('.theme-panel-btn').forEach((btn,i)=> btn.classList.toggle('active', i===idx));
+      updateSettingsThemePreview();
+    }
+
+    function buildThemePanel(){
+      $themePanelGrid.innerHTML = '';
+      THEMES.forEach((t,i)=>{
+        const wrap = document.createElement('div');
+        const btn = document.createElement('button');
+        btn.className = 'theme-panel-btn'+(i===currentTheme?' active':'');
+        btn.style.background = `linear-gradient(135deg, ${t.from}, ${t.to})`;
+        btn.addEventListener('click', ()=> applyTheme(i));
+        const name = document.createElement('div');
+        name.className = 'theme-panel-name';
+        name.textContent = t.name;
+        wrap.appendChild(btn);
+        wrap.appendChild(name);
+        $themePanelGrid.appendChild(wrap);
+      });
+      buildThemeMiniGrid();
+    }
+
+    function buildThemeMiniGrid(){
+      const grid = document.getElementById('theme-mini-grid');
+      if(!grid) return;
+      grid.innerHTML = '';
+      THEMES.forEach((t,i)=>{
+        const btn = document.createElement('button');
+        btn.className = 'theme-mini'+(i===currentTheme?' active':'');
+        btn.style.background = `linear-gradient(135deg, ${t.from}, ${t.to})`;
+        btn.title = t.name;
+        btn.addEventListener('click', ()=> applyTheme(i));
+        grid.appendChild(btn);
+      });
+    }
+
+    function updateSettingsThemePreview(){
+      const swatch = document.getElementById('theme-swatch-lg');
+      const nameEl = document.getElementById('theme-current-name');
+      const t = THEMES[currentTheme];
+      if(!t) return;
+      if(swatch) swatch.style.background = `linear-gradient(135deg, ${t.from}, ${t.to})`;
+      if(nameEl) nameEl.textContent = t.name;
+      const miniGrid = document.getElementById('theme-mini-grid');
+      if(miniGrid){
+        miniGrid.querySelectorAll('.theme-mini').forEach((btn,i)=> btn.classList.toggle('active', i===currentTheme));
+      }
+    }
+
+    function toggleThemePanel(){
+      const visible = $themePanel.style.display !== 'none';
+      $themePanel.style.display = visible ? 'none' : 'block';
+    }
+
+    // ========== 水波纹动画 ==========
+    function createRipple(e){
+      const btn = $btnDrink;
+      const ripple = document.createElement('span');
+      ripple.className = 'ripple';
+      const rect = btn.getBoundingClientRect();
+      const size = Math.max(rect.width, rect.height);
+      ripple.style.width = ripple.style.height = size + 'px';
+      ripple.style.left = (e.clientX - rect.left - size/2) + 'px';
+      ripple.style.top = (e.clientY - rect.top - size/2) + 'px';
+      btn.appendChild(ripple);
+      setTimeout(()=> ripple.remove(), 600);
+    }
+
+    // ========== UI更新 ==========
+    function updateUI(){
+      const recordsForDay = getRecordsByKey(selectedDateKey);
+      const count = recordsForDay.length;
+      $count.textContent = count;
+      $goalDisplay.textContent = settings.goal;
+      updatePaws(count);
+
+      const editable = isWithin7Days(selectedDateKey);
+      $btnDrink.classList.toggle('disabled', !editable);
+      $btnDrink.querySelector('.btn-drink__label').textContent = editable ? (count>=settings.goal ? '今日达标 ✓' : '喝一杯水') : '不可修改';
+
+      // 狗图片按杯数
+      const dog = getDogImg(count);
+      $dogImg.src = dog.img;
+      $dogStatus.textContent = dog.status;
+
+      // 记录列表（显示日期+时间）
+      $recordList.innerHTML = '';
+      const isToday = selectedDateKey === todayKey();
+      [...recordsForDay].reverse().forEach((r, idx)=>{
+        const li = document.createElement('li');
+        const timeDisplay = isToday ? r.time : `${selectedDateKey.slice(5).replace('-','/')} ${r.time}`;
+        li.innerHTML = `<span class="time">🕐 ${timeDisplay}</span><span class="amount">250ml</span>${editable ? '<button class="delete-btn">✕</button>' : ''}`;
+        if(editable){
+          li.querySelector('.delete-btn').addEventListener('click',()=>{
+            recordsForDay.splice(recordsForDay.length - 1 - idx, 1);
+            if(recordsForDay.length === 0) delete records[selectedDateKey];
+            saveRecords(); updateUI(); renderCalendar();
+          });
+        }
+        $recordList.appendChild(li);
+      });
+
+      $settingGoal.textContent = settings.goal;
+      updateRewardBanner();
+      renderCalendar();
+    }
+
+    function updatePaws(count){
+      $pawProgress.querySelectorAll('.paw').forEach((paw,i)=>{
+        paw.classList.toggle('filled', i<count);
+      });
+    }
+
+    // ========== 喝水 ==========
+    function drink(e){
+      if(!isWithin7Days(selectedDateKey)){
+        showToast('只能修改最近7天的记录哦~','error');
+        return;
+      }
+      createRipple(e);
+      if(!records[selectedDateKey]) records[selectedDateKey] = [];
+      if(records[selectedDateKey].length >= settings.goal){
+        showToast('今天已经喝够啦～明天继续加油！🎉','success');
+        return;
+      }
+      // 记录日期+时间
+      const now = new Date();
+      const timeStr = `${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      records[selectedDateKey].push({ time: timeStr, amount:250 });
+      saveRecords();
+
+      setTimeout(()=>{
+        const count = records[selectedDateKey].length;
+        if(count >= settings.goal){ celebrate(); checkMonthlyReward(); }
+      },600);
+      updateUI();
+      showToast('💧 +250ml', 'success');
+    }
+
+    // ========== 奖励横幅 ==========
+    function updateRewardBanner(){
+      const streak = getStreak();
+      const todayRecs = getTodayRecords();
+      const reward = [{ days:3, icon:'🌱', name:'萌芽小苗' },{ days:7, icon:'🌿', name:'茁壮成长' },{ days:14, icon:'🌳', name:'参天大树' },{ days:21, icon:'⭐', name:'闪耀之星' },{ days:30, icon:'🏆', name:'月度冠军' }].reverse().find(r=>streak>=r.days);
+      if(reward && todayRecs.length>0){
+        $rewardBanner.style.display='block';
+        $('reward-banner-icon').textContent=reward.icon;
+        $('reward-banner-title').textContent=reward.name;
+        $('reward-banner-desc').textContent=`已连续达标 ${streak} 天！`;
+      }else $rewardBanner.style.display='none';
+    }
+
+    // ========== 连续达标（修复时区） ==========
+    function getStreak(){
+      let streak=0;
+      const today = new Date();
+      let d = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+      if(getTodayRecords().length < settings.goal) d.setDate(d.getDate()-1);
+      while(true){
+        const key = localDateKey(d);
+        if((records[key]||[]).length >= settings.goal){ streak++; d.setDate(d.getDate()-1); }
+        else break;
+      }
+      if(getTodayRecords().length >= settings.goal) streak++;
+      return streak;
+    }
+
+    // ========== 统计（修复时区+7天总数始终显示） ==========
+    function updateStats(){
+      const goal = settings.goal;
+      const days = [];
+      const today = new Date();
+      for(let i=6;i>=0;i--){
+        const d = new Date(today.getFullYear(), today.getMonth(), today.getDate()-i);
+        const key = localDateKey(d);
+        const count = (records[key]||[]).length;
+        days.push({ label:`${d.getMonth()+1}/${d.getDate()}`, count, isToday:i===0 });
+      }
+      const max = Math.max(goal, ...days.map(d=>d.count), 1);
+      $chart.innerHTML = '';
+      days.forEach(d=>{
+        const bar = document.createElement('div'); bar.className = 'chart-bar'+(d.isToday?' today':'');
+        bar.innerHTML = `<div class="chart-bar__value">${d.count}</div><div class="chart-bar__fill${d.count>=goal?' reached':''}" style="height:${d.count/max*100}%"></div><div class="chart-bar__label">${d.label}</div>`;
+        $chart.appendChild(bar);
+      });
+      const total = days.reduce((s,d)=>s+d.count,0);
+      $statTotal.textContent = total;
+      $statDays.textContent = days.filter(d=>d.count>=goal).length;
+      $statStreak.textContent = getStreak();
+      $statAvg.textContent = (total/7).toFixed(1);
+      updateMonthlyRewards();
+    }
+
+    function updateMonthlyRewards(){
+      const rewards = [
+        { days:3, icon:'🌱', name:'萌芽小苗', desc:'连续达标3天' },
+        { days:7, icon:'🌿', name:'茁壮成长', desc:'连续达标7天' },
+        { days:14, icon:'🌳', name:'参天大树', desc:'连续达标14天' },
+        { days:21, icon:'⭐', name:'闪耀之星', desc:'连续达标21天' },
+        { days:30, icon:'🏆', name:'月度冠军', desc:'连续达标30天！' }
+      ];
+      const streak = getStreak();
+      $rewardList.innerHTML = '';
+      rewards.forEach(r=>{
+        const earned = streak >= r.days;
+        const item = document.createElement('div');
+        item.className = 'reward-item'+(earned?'':' locked');
+        item.innerHTML = `<span class="reward-icon">${r.icon}</span><div class="reward-info"><div class="reward-name">${r.name}</div><div class="reward-desc">${r.desc}</div></div><span class="reward-status ${earned?'earned':'locked'}">${earned?'✓ 已获得':streak+'/'+r.days}</span>`;
+        $rewardList.appendChild(item);
+      });
+    }
+
+    function checkMonthlyReward(){
+      const total = Object.values(records).flat().length;
+      if(total >= 170 && !localStorage.getItem('monthly_reward_claimed')){
+        if(document.getElementById('monthly-reward-fab')) return;
+        const fab = document.createElement('button');
+        fab.id = 'monthly-reward-fab';
+        fab.style.cssText = 'position:fixed;bottom:100px;right:20px;width:56px;height:56px;border-radius:28px;border:none;background:var(--gradient);color:#fff;font-size:24px;box-shadow:var(--shadow-lg);z-index:500;animation:bounce 2s infinite';
+        fab.innerHTML = '🎁';
+        fab.addEventListener('click',()=>{
+          const modal = document.createElement('div');
+          modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:1001;';
+          modal.innerHTML = `<div style="background:var(--card);border-radius:24px;padding:24px;text-align:center;max-width:300px;">
+            <p>恭喜雯雯！这个月你坚持喝了 ${total} 杯水！你的专属狗狗管家已经准备好了一份礼物 🎀 快去找他领取新衣服吧～</p>
+            <button style="margin-top:12px;padding:10px 32px;border:none;border-radius:50px;background:var(--gradient);color:#fff;font-weight:600;cursor:pointer;" id="reward-close">知道啦 🐾</button>
+          </div>`;
+          document.body.appendChild(modal);
+          document.getElementById('reward-close').addEventListener('click',()=>{ modal.remove(); fab.remove(); localStorage.setItem('monthly_reward_claimed','1'); });
+        });
+        document.body.appendChild(fab);
+      }
+    }
+
+    function celebrate(){
+      const emojis = ['💧','🎉','✨','🌟','💪','🏆','🐾','😺'];
+      const container = document.createElement('div');
+      container.className = 'celebration';
+      for(let i=0;i<40;i++){
+        const span = document.createElement('span');
+        span.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+        span.style.left = Math.random()*100+'%';
+        span.style.animationDelay = Math.random()*0.6+'s';
+        container.appendChild(span);
+      }
+      document.body.appendChild(container);
+      setTimeout(()=> container.remove(), 2500);
+    }
+
+    // ========== 通知系统 ==========
+    function startNotifyTimer(){
+      if(notifyTimer) clearInterval(notifyTimer);
+      if(Notification.permission!=='granted') return;
+      notifyTimer = setInterval(()=>{
+        const h = new Date().getHours();
+        if(h>=0 && h<4) return;
+        if(getTodayRecords().length < settings.goal){
+          new Notification(randomNotifyMsg(), { icon:'images/dog-0.png', tag:'water' });
+        }
+      }, settings.interval*60*1000);
+    }
+
+    function requestNotify(){
+      if(!('Notification' in window)) return showToast('浏览器不支持通知','error');
+      Notification.requestPermission().then(p=>{
+        if(p==='granted'){ startNotifyTimer(); showToast('🔔 提醒已开启','success'); }
+        else showToast('通知被拒绝','error');
+        updateNotifyButton();
+      });
+    }
+
+    function updateNotifyButton(){
+      const desc = document.getElementById('notify-desc');
+      if(!('Notification' in window)){
+        $btnNotify.textContent='不支持'; $btnNotify.className='btn-setting danger'; $btnNotify.disabled=true;
+        if(desc) desc.textContent = '当前浏览器不支持通知功能';
+        return;
+      }
+      if(Notification.permission==='granted'){
+        $btnNotify.textContent='已开启 ✓'; $btnNotify.className='btn-setting success';
+        if(desc) desc.textContent = '提醒已开启，定时提醒你喝水';
+      } else if(Notification.permission==='denied'){
+        $btnNotify.textContent='已拒绝'; $btnNotify.className='btn-setting danger';
+        if(desc) desc.textContent = '通知被拒绝，请在浏览器设置中开启';
+      } else {
+        $btnNotify.textContent='开启'; $btnNotify.className='btn-setting primary';
+        if(desc) desc.textContent = '开启后定时提醒你喝水';
+      }
+    }
+
+    // ========== 通知权限引导弹窗（首次打开） ==========
+    function showNotifyPermissionGuide(){
+      if(localStorage.getItem('notify_guide_seen')) return;
+      if(!('Notification' in window)) return;
+      if(Notification.permission === 'granted' || Notification.permission === 'denied') return;
+
+      const overlay = document.createElement('div');
+      overlay.className = 'notify-modal-overlay';
+      overlay.innerHTML = `<div class="notify-modal">
+        <div class="nm-icon">🔔💧</div>
+        <div class="nm-title">开启喝水提醒？</div>
+        <div class="nm-desc">开启后，小狗会定时提醒你喝水哦～<br>不用担心，夜间不会打扰你~</div>
+        <div class="nm-btns">
+          <button class="nm-later">稍后再说</button>
+          <button class="nm-allow">好的~</button>
+        </div>
+      </div>`;
+      document.body.appendChild(overlay);
+
+      overlay.querySelector('.nm-allow').addEventListener('click',()=>{
+        overlay.remove();
+        localStorage.setItem('notify_guide_seen', '1');
+        requestNotify();
+      });
+      overlay.querySelector('.nm-later').addEventListener('click',()=>{
+        overlay.remove();
+        localStorage.setItem('notify_guide_seen', '1');
+      });
+    }
+
+    // ========== 早安横幅（6:00-10:00） ==========
+    function updateMorningBanner(){
+      const h = new Date().getHours();
+      if(h >= 6 && h < 10){
+        $morningBanner.style.display = 'block';
+      }else{
+        $morningBanner.style.display = 'none';
+      }
+    }
+
+    // ========== 每日公告 ==========
+    function updateAnnouncement(){
+      const dismissDate = localStorage.getItem(ANN_DISMISS_KEY);
+      if(dismissDate === todayKey()){
+        $announcement.style.display = 'none';
+        return;
+      }
+      // 按天轮播
+      const startOfYear = new Date(new Date().getFullYear(), 0, 1);
+      const dayOfYear = Math.floor((new Date() - startOfYear) / 86400000);
+      const ann = ANNOUNCEMENTS[dayOfYear % ANNOUNCEMENTS.length];
+      $('ann-icon').textContent = ann.icon;
+      $('ann-text').textContent = ann.text;
+      $announcement.style.display = 'flex';
+    }
+
+    // ========== 深夜弹窗（23:30-00:30） ==========
+    function checkNightModal(){
+      const now = new Date();
+      const h = now.getHours(), m = now.getMinutes();
+      const isNight = (h === 23 && m >= 30) || (h === 0 && m <= 30);
+      if(!isNight) return;
+      if(localStorage.getItem(NIGHT_MODAL_KEY) === todayKey()) return;
+
+      const overlay = document.createElement('div');
+      overlay.className = 'night-modal-overlay';
+      overlay.innerHTML = `<div class="night-modal">
+        <div class="nm-icon">🌙🐶</div>
+        <p>夜深了，小猫咪该睡觉啦～<br>明天再继续喝水吧！晚安~</p>
+        <button id="night-modal-close">好的，晚安~💤</button>
+      </div>`;
+      document.body.appendChild(overlay);
+      document.getElementById('night-modal-close').addEventListener('click',()=>{
+        overlay.remove();
+        localStorage.setItem(NIGHT_MODAL_KEY, todayKey());
+      });
+    }
+
+    function showToast(msg,type){
+      $toast.textContent = msg;
+      $toast.className = 'toast '+(type||'');
+      requestAnimationFrame(()=>{
+        $toast.classList.add('show');
+        setTimeout(()=> $toast.classList.remove('show'), 2000);
+      });
+    }
+
+    // ========== 问候语（主问候始终"要多喝水水哦~小猫咪"） ==========
+    function updateGreeting(){
+      const h = new Date().getHours();
+      let icon='☀️';
+      if(h>=5 && h<9) icon='🌅';
+      else if(h>=12 && h<14) icon='🍱';
+      else if(h>=18 && h<21) icon='🌆';
+      else if(h>=21 || h<5) icon='🌙';
+      $greeting.innerHTML = `<span class="greeting-icon">${icon}</span>要多喝水水哦~小猫咪`;
+      updateMorningBanner();
+    }
+
+    function updateDate(){
+      const d = new Date();
+      const week = ['日','一','二','三','四','五','六'];
+      $dateDisplay.textContent = `${d.getMonth()+1}月${d.getDate()}日 周${week[d.getDay()]}`;
+    }
+
+    function checkEasterEgg(){
+      const now = new Date();
+      const key = `${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
+      const egg = SPECIAL_DATES[key];
+      if(!egg) return;
+      $easterEgg.style.display = 'inline-block';
+      let finalText = egg.text || egg.rawText;
+      if(key==='02-13'){
+        const start = new Date(2023,1,13);
+        let years = now.getFullYear() - start.getFullYear();
+        if(now.getMonth()<1 || (now.getMonth()===1 && now.getDate()<13)) years--;
+        finalText = egg.rawText.replace('第 X 年', `第 ${years} 年`);
+      }
+      $easterEgg.textContent = `${egg.emoji} ${finalText}`;
+      if(egg.video && egg.video.trim()){
+        setTimeout(()=>{
+          const overlay = document.createElement('div');
+          overlay.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.85);z-index:9999;display:flex;align-items:center;justify-content:center;';
+          overlay.innerHTML = `<div style="position:relative;width:95%;max-width:560px;background:var(--card);border-radius:20px;padding:20px;text-align:center;">
+            <p style="font-size:18px;color:var(--text);margin-bottom:8px;">${egg.emoji}</p>
+            <p style="font-size:14px;color:var(--text-light);margin-bottom:16px;line-height:1.6;">${finalText}</p>
+            <iframe src="${egg.video}" style="width:100%;height:315px;border:none;border-radius:12px;" allowfullscreen></iframe>
+            <button style="margin-top:12px;padding:10px 32px;border:none;border-radius:50px;background:var(--gradient);color:#fff;font-size:16px;font-weight:600;cursor:pointer;" onclick="this.closest('div').parentElement.remove()">关闭 ✕</button>
+          </div>`;
+          document.body.appendChild(overlay);
+        },1000);
+      }
+    }
+
+    // ========== 日历渲染（修复时区） ==========
+    function renderCalendar(){
+      const year = calYear;
+      const month = calMonth;
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const daysInMonth = lastDay.getDate();
+      const startDayOfWeek = firstDay.getDay();
+
+      $calMonthLabel.textContent = `${year}年${month+1}月`;
+      let html = '';
+      for(let i=0; i<startDayOfWeek; i++){
+        html += '<div class="day-cell"></div>';
+      }
+      const todayStr = todayKey();
+      for(let d=1; d<=daysInMonth; d++){
+        const key = localDateKey(new Date(year, month, d));
+        const isToday = key === todayStr;
+        const isSelected = key === selectedDateKey;
+        const editable = isWithin7Days(key);
+        const hasRecord = (records[key]||[]).length > 0;
+        let cls = 'day-cell';
+        if(isToday) cls += ' today';
+        if(isSelected) cls += ' selected';
+        if(editable) cls += ' editable';
+        else if(!isToday) cls += ' locked';
+        if(hasRecord) cls += ' has-record';
+        html += `<div class="${cls}" data-key="${key}">${d}</div>`;
+      }
+      $daysGrid.innerHTML = html;
+
+      $daysGrid.querySelectorAll('.day-cell[data-key]').forEach(cell => {
+        cell.addEventListener('click', function(){
+          const key = this.dataset.key;
+          if(!isWithin7Days(key)){
+            showToast('只能查看和修改最近7天哦','error');
+            return;
+          }
+          selectedDateKey = key;
+          updateUI();
+        });
+      });
+    }
+
+    function changeMonth(delta){
+      calMonth += delta;
+      if(calMonth > 11){ calMonth = 0; calYear++; }
+      else if(calMonth < 0){ calMonth = 11; calYear--; }
+      const now = new Date();
+      if(calYear > now.getFullYear() || (calYear === now.getFullYear() && calMonth > now.getMonth())){
+        calYear = now.getFullYear();
+        calMonth = now.getMonth();
+      }
+      renderCalendar();
+    }
+
+    // ========== 喝水按钮动画 ==========
+    function buildPawProgress(){
+      $pawProgress.innerHTML = '';
+      for(let i=0;i<settings.goal;i++){
+        const paw = document.createElement('span');
+        paw.className = 'paw'; paw.textContent='🐾';
+        $pawProgress.appendChild(paw);
+      }
+    }
+
+    // ========== 导出导入 ==========
+    function exportData(){
+      const data = { records, settings, theme:currentTheme, exportedAt: new Date().toISOString() };
+      const blob = new Blob([JSON.stringify(data)],{type:'application/json'});
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `小猫咪水碗_${todayKey()}.json`;
+      a.click();
+      showToast('📤 数据已导出','success');
+    }
+
+    function importData(file){
+      const reader = new FileReader();
+      reader.onload = e => {
+        try{
+          const data = JSON.parse(e.target.result);
+          if(!data.records) throw new Error('无效文件');
+          if(!confirm('导入会覆盖当前数据，确定吗？')) return;
+          records = data.records; saveRecords();
+          if(data.settings){ settings = data.settings; saveSettings(); }
+          if(data.theme!==undefined && data.theme >= 0 && data.theme < THEMES.length) applyTheme(data.theme);
+          buildPawProgress(); updateUI(); updateStats();
+          showToast('📥 数据导入成功','success');
+        }catch(err){ showToast('导入失败：文件格式错误','error'); }
+      };
+      reader.readAsText(file);
+    }
+
+    // ========== 事件绑定 ==========
+    function bindEvents(){
+      $btnDrink.addEventListener('click', drink);
+
+      document.querySelectorAll('.tab').forEach(tab=>{
+        tab.addEventListener('click',()=>{
+          document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+          tab.classList.add('active');
+          document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+          document.getElementById(`page-${tab.dataset.page}`).classList.add('active');
+          if(tab.dataset.page==='stats') updateStats();
+        });
+      });
+
+      // 目标杯数调整（±1）
+      document.querySelectorAll('.goal-btn').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+          const field = btn.dataset.field;
+          const delta = parseInt(btn.dataset.delta);
+          if(field === 'goal'){
+            settings.goal = Math.min(20, Math.max(1, settings.goal + delta));
+            buildPawProgress();
+            const valEl = document.querySelector('.goal-value');
+            if(valEl){ valEl.classList.remove('pop'); void valEl.offsetWidth; valEl.classList.add('pop'); }
+          }
+          saveSettings();
+          updateUI();
+        });
+      });
+
+      // 间隔选择（1/2/3小时）
+      document.querySelectorAll('.interval-chip').forEach(btn=>{
+        btn.addEventListener('click',()=>{
+          const hours = parseInt(btn.dataset.hours);
+          settings.interval = hours * 60;
+          saveSettings();
+          document.querySelectorAll('.interval-chip').forEach(b=>b.classList.remove('active'));
+          btn.classList.add('active');
+          startNotifyTimer();
+        });
+      });
+
+      $btnNotify.addEventListener('click', requestNotify);
+      $btnClear.addEventListener('click',()=>{
+        if(confirm('确定要清除所有喝水记录吗？此操作不可恢复！')){
+          records = {}; saveRecords(); buildPawProgress(); updateUI();
+          showToast('🗑️ 数据已清除','success');
+        }
+      });
+      $btnExport.addEventListener('click', exportData);
+      $btnImport.addEventListener('click', ()=> $fileImport.click());
+      $fileImport.addEventListener('change', e=>{ if(e.target.files[0]) importData(e.target.files[0]); e.target.value=''; });
+      $dogImg.addEventListener('click',()=>{ showToast('汪！🐾','success'); });
+      $calPrev.addEventListener('click', ()=> changeMonth(-1));
+      $calNext.addEventListener('click', ()=> changeMonth(1));
+
+      // 主题面板
+      $themeFab.addEventListener('click', toggleThemePanel);
+      document.addEventListener('click', e=>{
+        if($themePanel.style.display !== 'none' &&
+           !$themePanel.contains(e.target) && e.target !== $themeFab){
+          $themePanel.style.display = 'none';
+        }
+      });
+
+      // 公告关闭
+      $('ann-dismiss').addEventListener('click',()=>{
+        localStorage.setItem(ANN_DISMISS_KEY, todayKey());
+        $announcement.style.display = 'none';
+      });
+    }
+
+    // ========== 初始化 ==========
+    function init(){
+      records = loadRecords();
+      settings = loadSettings();
+      currentTheme = parseInt(localStorage.getItem(THEME_KEY))||0;
+      if(currentTheme < 0 || currentTheme >= THEMES.length) currentTheme = 0;
+      if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+      applyTheme(currentTheme);
+      buildThemePanel();
+      buildPawProgress();
+      updateSettingsThemePreview();
+
+      const now = new Date();
+      calYear = now.getFullYear();
+      calMonth = now.getMonth();
+      selectedDateKey = todayKey();
+
+      renderCalendar();
+      updateGreeting();
+      updateDate();
+      checkEasterEgg();
+      updateUI();
+      updateNotifyButton();
+      updateAnnouncement();
+      checkNightModal();
+      bindEvents();
+
+      // 首次打开通知引导（延迟显示）
+      setTimeout(()=> showNotifyPermissionGuide(), 1500);
+      showWelcomeBanner();
+
+      setInterval(()=>{
+        updateGreeting();
+        updateDate();
+        updateMorningBanner();
+        updateAnnouncement();
+      }, 60000);
+
+      if('Notification' in window && Notification.permission==='granted') startNotifyTimer();
+
+      // 初始化间隔选择器active状态
+      const intervalHours = settings.interval / 60;
+      document.querySelectorAll('.interval-chip').forEach(btn=>{
+        btn.classList.toggle('active', parseInt(btn.dataset.hours) === intervalHours);
+      });
+    }
+
+    function showWelcomeBanner(){
+      if(localStorage.getItem('welcome_seen')) return;
+      const banner = document.createElement('div');
+      banner.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);z-index:9999;display:flex;align-items:center;justify-content:center;';
+      banner.innerHTML = `<div style="background:var(--card);border-radius:24px;padding:24px;text-align:center;max-width:320px;box-shadow:var(--shadow-lg);">
+        <div style="font-size:48px;margin-bottom:12px;">👸🐱</div>
+        <p style="font-size:16px;color:var(--text);line-height:1.6;margin-bottom:16px;">~亲爱的小猫咪雯雯公主，今天也要乖乖的喝水水哦~多喝水身体才能健康。</p>
+        <button id="welcome-close" style="padding:10px 32px;border:none;border-radius:50px;background:var(--gradient);color:#fff;font-size:14px;font-weight:600;cursor:pointer;">知道啦 🐾</button>
+      </div>`;
+      document.body.appendChild(banner);
+      document.getElementById('welcome-close').addEventListener('click', ()=>{
+        banner.remove();
+        localStorage.setItem('welcome_seen', '1');
+      });
+    }
+
+    init();
+  })();
+  </script>
+</body>
+</html>
