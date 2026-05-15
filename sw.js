@@ -1,4 +1,4 @@
-const CACHE_NAME = 'catwater-v5';
+const CACHE_NAME = 'catwater-v6';
 const ASSETS = [
   './',
   './index.html',

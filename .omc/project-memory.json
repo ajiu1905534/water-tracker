@@ -1,0 +1,95 @@
+{
+  "version": "1.0.0",
+  "lastScanned": 1778805705826,
+  "projectRoot": "D:\\my-project",
+  "techStack": {
+    "languages": [],
+    "frameworks": [],
+    "packageManager": null,
+    "runtime": null
+  },
+  "build": {
+    "buildCommand": null,
+    "testCommand": null,
+    "lintCommand": null,
+    "devCommand": null,
+    "scripts": {}
+  },
+  "conventions": {
+    "namingStyle": null,
+    "importStyle": null,
+    "testPattern": null,
+    "fileOrganization": null
+  },
+  "structure": {
+    "isMonorepo": false,
+    "workspaces": [],
+    "mainDirectories": [],
+    "gitBranches": null
+  },
+  "customNotes": [],
+  "directoryMap": {
+    "icons": {
+      "path": "icons",
+      "purpose": null,
+      "fileCount": 2,
+      "lastAccessed": 1778805705811,
+      "keyFiles": [
+        "icon-192.svg",
+        "icon-512.svg"
+      ]
+    },
+    "images": {
+      "path": "images",
+      "purpose": null,
+      "fileCount": 12,
+      "lastAccessed": 1778805705811,
+      "keyFiles": [
+        "dog-0.png",
+        "dog-1.png",
+        "dog-2.png",
+        "dog-3.png",
+        "dog-4.png"
+      ]
+    }
+  },
+  "hotPaths": [
+    {
+      "path": "index.html",
+      "accessCount": 92,
+      "lastAccessed": 1778811769147,
+      "type": "file"
+    },
+    {
+      "path": "CLAUDE.md",
+      "accessCount": 4,
+      "lastAccessed": 1778811782170,
+      "type": "file"
+    },
+    {
+      "path": "sw.js",
+      "accessCount": 3,
+      "lastAccessed": 1778807167689,
+      "type": "file"
+    },
+    {
+      "path": "manifest.json",
+      "accessCount": 2,
+      "lastAccessed": 1778811761119,
+      "type": "file"
+    },
+    {
+      "path": ".mcp.json",
+      "accessCount": 1,
+      "lastAccessed": 1778806509538,
+      "type": "file"
+    },
+    {
+      "path": "",
+      "accessCount": 1,
+      "lastAccessed": 1778811757682,
+      "type": "directory"
+    }
+  ],
+  "userDirectives": []
+}
