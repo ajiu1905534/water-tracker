@@ -299,8 +299,8 @@
 
     .btn-setting{padding:10px 20px;border:none;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;min-width:80px}
     .btn-setting:active{transform:scale(0.95)}
-    .btn-setting.primary{background:var(--gradient);color:#fff;box-shadow:0 2px 8px var(--primary)33}
-    .btn-setting.primary:hover{box-shadow:0 4px 16px var(--primary)44;transform:translateY(-1px)}
+    .btn-setting.primary{background:var(--gradient);color:#fff;box-shadow:var(--shadow)}
+    .btn-setting.primary:hover{box-shadow:var(--shadow-lg);transform:translateY(-1px)}
     .btn-setting.success{background:linear-gradient(135deg,#81C784,#66BB6A);color:#fff}
     .btn-setting.danger{background:transparent;border:1.5px solid var(--danger);color:var(--danger)}
     .btn-setting.danger:hover{background:var(--danger);color:#fff}
@@ -675,7 +675,7 @@
       localStorage.setItem(THEME_KEY, idx);
       document.documentElement.style.setProperty('--primary', t.primary);
       document.documentElement.style.setProperty('--primary-light', t.light);
-      document.documentElement.style.setProperty('--primary-dark', t.to);
+      document.documentElement.style.setProperty('--primary-dark', t.dark);
       document.documentElement.style.setProperty('--bg-from', t.from);
       document.documentElement.style.setProperty('--bg-to', t.to);
       document.documentElement.style.setProperty('--gradient', `linear-gradient(135deg,${t.from},${t.to})`);
@@ -773,10 +773,18 @@
       $btnDrink.classList.toggle('disabled', !editable);
       $btnDrink.querySelector('.btn-drink__label').textContent = editable ? (count>=settings.goal ? '今日达标 ✓' : '喝一杯水') : '不可修改';
 
-      // 狗图片按杯数
-      const dog = getDogImg(count);
-      $dogImg.src = dog.img;
-      $dogStatus.textContent = dog.status;
+      // 狗图片按杯数（夜间特殊图片）
+      const isTodayView = selectedDateKey === todayKey();
+      const hour = new Date().getHours();
+      const isNight = hour >= 21 || hour < 5;
+      if(isTodayView && isNight){
+        $dogImg.src = count >= settings.goal ? 'images/dog-sleep.png' : 'images/dog-night.png';
+        $dogStatus.textContent = count >= settings.goal ? '喝够了，晚安~💤' : '夜深了，早点休息哦~';
+      }else{
+        const dog = getDogImg(count);
+        $dogImg.src = dog.img;
+        $dogStatus.textContent = dog.status;
+      }
 
       // 记录列表（显示日期+时间）
       $recordList.innerHTML = '';
@@ -820,7 +828,7 @@
       }
       // 记录日期+时间
       const now = new Date();
-      const timeStr = `${String(now.getMonth()+1).padStart(2,'0')}/${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
       records[selectedDateKey].push({ time: timeStr, amount:250 });
       saveRecords();
 
@@ -856,7 +864,6 @@
         if((records[key]||[]).length >= settings.goal){ streak++; d.setDate(d.getDate()-1); }
         else break;
       }
-      if(getTodayRecords().length >= settings.goal) streak++;
       return streak;
     }
 
@@ -906,8 +913,11 @@
     }
 
     function checkMonthlyReward(){
-      const total = Object.values(records).flat().length;
-      if(total >= 170 && !localStorage.getItem('monthly_reward_claimed')){
+      const now = new Date();
+      const monthPrefix = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+      const total = Object.entries(records).filter(([k])=>k.startsWith(monthPrefix)).reduce((s,[,v])=>s+v.length, 0);
+      const claimedMonth = localStorage.getItem('monthly_reward_claimed');
+      if(total >= 170 && claimedMonth !== monthPrefix){
         if(document.getElementById('monthly-reward-fab')) return;
         const fab = document.createElement('button');
         fab.id = 'monthly-reward-fab';
@@ -917,11 +927,11 @@
           const modal = document.createElement('div');
           modal.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.7);display:flex;align-items:center;justify-content:center;z-index:1001;';
           modal.innerHTML = `<div style="background:var(--card);border-radius:24px;padding:24px;text-align:center;max-width:300px;">
-            <p>恭喜雯雯！这个月你坚持喝了 ${total} 杯水！你的专属狗狗管家已经准备好了一份礼物 🎀 快去找他领取新衣服吧～</p>
+            <p>恭喜雯雯！这个月你已经坚持喝了 ${total} 杯水！你的专属狗狗管家已经准备好了一份礼物 🎀 快去找他领取新衣服吧～</p>
             <button style="margin-top:12px;padding:10px 32px;border:none;border-radius:50px;background:var(--gradient);color:#fff;font-weight:600;cursor:pointer;" id="reward-close">知道啦 🐾</button>
           </div>`;
           document.body.appendChild(modal);
-          document.getElementById('reward-close').addEventListener('click',()=>{ modal.remove(); fab.remove(); localStorage.setItem('monthly_reward_claimed','1'); });
+          document.getElementById('reward-close').addEventListener('click',()=>{ modal.remove(); fab.remove(); localStorage.setItem('monthly_reward_claimed', monthPrefix); });
         });
         document.body.appendChild(fab);
       }
