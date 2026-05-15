@@ -804,7 +804,7 @@
       // 狗图片按杯数（夜间：等待换成夜间图，达标换成睡觉图）
       const isTodayView = selectedDateKey === todayKey();
       const hour = new Date().getHours();
-      const isNight = true; // TODO: 测试完改回 hour >= 20 || hour < 4
+      const isNight = hour >= 20 || hour < 4;
       const dog = getDogImg(count);
       if(isTodayView && isNight && count >= settings.goal){
         $dogImg.src = 'images/dog-sleep.png';
@@ -1056,7 +1056,7 @@
 
     // ========== 早安横幅（6:00-10:00） ==========
     function updateMorningBanner(){
-      const h = 2; // TODO: 测试完改回 new Date().getHours();
+      const h = new Date().getHours();
       const $text = $('morning-banner-text');
       const $sub = $('morning-banner-sub');
       if(h >= 6 && h < 10){
